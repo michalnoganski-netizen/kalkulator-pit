@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator PIT – Doradztwo Nogański</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Lato', sans-serif; background: #F2F4F8; color: #1A2433; font-size: 15px; line-height: 1.5; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 48px; }
+
+    .calc-header {
+      background: #0B1E3D; padding: 28px 32px 24px;
+      margin-bottom: 20px; border-radius: 0 0 14px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+    .calc-header h1 { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -.3px; }
+    .calc-header p  { margin-top: 4px; font-size: 13px; font-weight: 300; color: rgba(255,255,255,.6); }
+
+    .year-bar {
+      background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.07);
+      padding: 16px 24px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+    .year-bar-label { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .8px; color: #4A5568; white-space: nowrap; }
+    .year-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+    .ytab {
+      padding: 7px 18px; border-radius: 20px; border: 1.5px solid #CBD5E0;
+      background: transparent; font-family: 'Lato', sans-serif;
+      font-size: 14px; font-weight: 700; color: #718096; cursor: pointer; transition: all .15s;
+    }
+    .ytab:hover { border-color: #0B1E3D; color: #0B1E3D; }
+    .ytab.active { background: #0B1E3D; border-color: #0B1E3D; color: #fff; }
+
+    .update-btn {
+      display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 7px;
+      background: #0B1E3D; border: none; color: #fff;
+      font-family: 'Lato', sans-serif; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: background .15s; white-space: nowrap;
+    }
+    .update-btn:hover { background: #152D5A; }
+    .update-btn:disabled { background: #A0AEC0; cursor: not-allowed; }
+    .update-btn .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .update-btn.loading .spinner { display: block; }
+    .update-btn.loading .btn-icon { display: none; }
+
+    .status-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .badge-cached  { background: #D1FAE5; color: #065F46; }
+    .badge-fetched { background: #DBEAFE; color: #1E40AF; }
+    .badge-default { background: #F3F4F6; color: #6B7280; }
+    .badge-loading { background: #FEF3C7; color: #92400E; }
+    .badge-error   { background: #FEE2E2; color: #991B1B; }
+    .params-preview {
+      font-size: 12px; color: #718096; background: #F8FAFC; border: 1px solid #E2E8F0;
+      border-radius: 6px; padding: 6px 12px; display: flex; gap: 16px; flex-wrap: wrap;
+    }
+    .params-preview span { white-space: nowrap; }
+    .params-preview b { color: #0B1E3D; }
+
+    .disclaimer { background: #FFFBEB; border-left: 4px solid #F59E0B; padding: 10px 14px; font-size: 12px; color: #78350F; margin-bottom: 20px; border-radius: 0 6px 6px 0; }
+
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 760px) { .input-grid { grid-template-columns: 1fr; } }
+
+    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.07); padding: 22px; }
+    .card-title { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #0B1E3D; padding-bottom: 10px; margin-bottom: 16px; border-bottom: 2px solid #0B1E3D; }
+
+    .toggle-row { display: flex; border: 1.5px solid #CBD5E0; border-radius: 7px; overflow: hidden; margin-bottom: 18px; }
+    .toggle-btn { flex: 1; padding: 8px; border: none; background: transparent; font-family: 'Lato', sans-serif; font-size: 13px; font-weight: 700; color: #718096; cursor: pointer; transition: all .15s; }
+    .toggle-btn.active { background: #0B1E3D; color: #fff; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 11.5px; font-weight: 700; color: #4A5568; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+    .field label small { font-weight: 300; text-transform: none; color: #A0AEC0; }
+    input[type="number"], select { width: 100%; padding: 9px 12px; border: 1.5px solid #CBD5E0; border-radius: 7px; font-family: 'Lato', sans-serif; font-size: 14px; color: #1A2433; background: #fff; transition: border-color .15s; }
+    input[type="number"]:focus, select:focus { outline: none; border-color: #0B1E3D; box-shadow: 0 0 0 3px rgba(11,30,61,.08); }
+
+    .zus-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+    .zus-option { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1.5px solid #CBD5E0; border-radius: 7px; cursor: pointer; transition: all .15s; }
+    .zus-option:hover { border-color: #0B1E3D; }
+    .zus-option.sel { border-color: #0B1E3D; background: #EDF1FA; }
+    .zus-option input[type="radio"] { accent-color: #0B1E3D; margin-top: 3px; flex-shrink: 0; }
+    .zus-option-name { font-size: 12.5px; font-weight: 700; display: block; }
+    .zus-option-sub  { font-size: 11px; color: #718096; }
+    .zus-note { font-size: 11px; color: #A0AEC0; font-style: italic; }
+
+    .ulga-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #F0F2F5; }
+    .ulga-item:last-child { border-bottom: none; }
+    .ulga-item input[type="checkbox"] { width: 15px; height: 15px; margin-top: 3px; flex-shrink: 0; accent-color: #0B1E3D; cursor: pointer; }
+    .ulga-name { font-size: 13.5px; font-weight: 700; display: block; }
+    .ulga-sub  { font-size: 11px; color: #718096; display: block; margin-top: 1px; }
+    .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; margin-top: 3px; }
+    .tag-warn { background: #FEF3C7; color: #92400E; }
+    .tag-ok   { background: #D1FAE5; color: #065F46; }
+    .sub-field { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sub-field input[type="number"] { width: 150px; padding: 5px 9px; font-size: 13px; }
+    .sub-field label { font-size: 12px; color: #718096; text-transform: none; letter-spacing: 0; }
+    .sub-field select { width: auto; font-size: 13px; padding: 5px 9px; }
+
+    .results-label { font-size: 19px; font-weight: 900; color: #0B1E3D; margin-bottom: 4px; }
+    .results-sub   { font-size: 13px; color: #718096; margin-bottom: 16px; }
+    .results-grid  { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 900px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .result-card { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.07); overflow: hidden; position: relative; transition: transform .2s, box-shadow .2s; }
+    .result-card.best { box-shadow: 0 6px 24px rgba(11,30,61,.18); transform: translateY(-5px); }
+    .best-ribbon { position: absolute; top: 0; right: 18px; background: #16A34A; color: #fff; font-size: 9px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; padding: 4px 10px; border-radius: 0 0 7px 7px; }
+    .rh { background: #0B1E3D; padding: 16px 18px; color: #fff; }
+    .rh.best-rh { background: #152D5A; }
+    .rh-top { display: flex; justify-content: space-between; align-items: center; }
+    .rh-title { font-size: 15px; font-weight: 900; }
+    .rh-sub   { font-size: 11.5px; color: rgba(255,255,255,.6); margin-top: 2px; }
+    .rate-sel { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); color: #fff; font-family: 'Lato', sans-serif; font-size: 12px; font-weight: 700; padding: 4px 7px; border-radius: 5px; cursor: pointer; width: auto; }
+    .rb { padding: 16px 18px 0; }
+    .rr { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #F0F2F5; font-size: 12.5px; }
+    .rr:last-of-type { border-bottom: none; }
+    .rr .rl { color: #718096; }
+    .rr .rv { font-weight: 700; }
+    .rr .rv.red   { color: #DC2626; }
+    .rr .rv.amber { color: #D97706; }
+    .ulga-note { font-size: 11px; margin: 4px 0 2px; }
+    .ulga-note.ok  { color: #059669; }
+    .ulga-note.bad { color: #DC2626; }
+    .r-foot { background: #0B1E3D; margin: 10px -18px 0; padding: 14px 18px; }
+    .r-foot.best-foot { background: #152D5A; }
+    .r-foot-label  { font-size: 10px; text-transform: uppercase; letter-spacing: .8px; color: rgba(255,255,255,.55); margin-bottom: 2px; }
+    .r-foot-amount { font-size: 22px; font-weight: 900; color: #fff; }
+    .r-foot-month  { font-size: 12px; color: rgba(255,255,255,.65); margin-top: 2px; }
+    .r-foot-rate   { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 4px; }
+
+    .empty-state { grid-column: 1/-1; text-align: center; padding: 48px 24px; color: #A0AEC0; font-size: 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+    .empty-state span { font-size: 28px; display: block; margin-bottom: 10px; }
+    .fetch-overlay { grid-column: 1/-1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px 24px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+    .big-spinner { width: 36px; height: 36px; border: 3px solid #E2E8F0; border-top-color: #0B1E3D; border-radius: 50%; animation: spin .8s linear infinite; }
+    .fetch-overlay p { font-size: 14px; color: #718096; font-weight: 700; }
+    .fetch-overlay small { font-size: 12px; color: #A0AEC0; }
+
+    .calc-footer { margin-top: 28px; text-align: center; font-size: 12px; color: #A0AEC0; border-top: 1px solid #E2E8F0; padding-top: 18px; }
+    .calc-footer a { color: #0B1E3D; font-weight: 700; text-decoration: none; }
+    .calc-footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="calc-header">
+    <div>
+      <h1>Kalkulator opodatkowania PIT</h1>
+      <p>Porównaj formy opodatkowania działalności. Wybierz rok rozliczeniowy – parametry pobierane są automatycznie.</p>
+    </div>
+  </div>
+
+  <div class="year-bar">
+    <div class="year-bar-label">Rok rozliczeniowy:</div>
+    <div class="year-tabs" id="year-tabs">
+      <button class="ytab" onclick="selectYear(2022)">2022</button>
+      <button class="ytab" onclick="selectYear(2023)">2023</button>
+      <button class="ytab" onclick="selectYear(2024)">2024</button>
+      <button class="ytab active" onclick="selectYear(2025)">2025</button>
+      <button class="ytab" onclick="selectYear(2026)">2026</button>
+    </div>
+    <button class="update-btn" id="update-btn" onclick="fetchYearData(activeYear, true)">
+      <span class="btn-icon">🔄</span>
+      <div class="spinner"></div>
+      Aktualizuj dane
+    </button>
+  </div>
+
+  <div class="status-row" id="status-row">
+    <span class="status-badge badge-default" id="status-badge">⏳ Ładowanie danych...</span>
+    <div class="params-preview" id="params-preview" style="display:none;"></div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ Kalkulator ma charakter wyłącznie orientacyjny. Wyniki opierają się na przybliżonych wartościach i uproszczeniach podatkowych. Przed podjęciem decyzji skonsultuj się z doradcą podatkowym.
+  </div>
+
+  <div class="input-grid">
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card">
+        <div class="card-title">📊 Przychody i koszty</div>
+        <div class="toggle-row">
+          <button class="toggle-btn active" id="btn-m" onclick="setMode('m')">Miesięcznie</button>
+          <button class="toggle-btn"        id="btn-r" onclick="setMode('r')">Rocznie</button>
+        </div>
+        <div class="field">
+          <label id="lbl-income">Przychód miesięczny (zł)</label>
+          <input type="number" id="income" placeholder="np. 15 000" min="0" oninput="calculate()">
+        </div>
+        <div class="field">
+          <label id="lbl-costs">Koszty miesięczne (zł) <small>– nie dotyczy ryczałtu</small></label>
+          <input type="number" id="costs" placeholder="np. 3 000" min="0" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏛️ Składki ZUS</div>
+        <div class="zus-grid">
+          <label class="zus-option sel" onclick="pickZUS('start',this)">
+            <input type="radio" name="zus" value="start" checked>
+            <div><span class="zus-option-name">Ulga na start</span><span class="zus-option-sub" id="zus-start-sub">0 zł / mies.</span></div>
+          </label>
+          <label class="zus-option" onclick="pickZUS('pref',this)">
+            <input type="radio" name="zus" value="pref">
+            <div><span class="zus-option-name">Preferencyjny ZUS</span><span class="zus-option-sub" id="zus-pref-sub">~477 zł / mies.</span></div>
+          </label>
+          <label class="zus-option" onclick="pickZUS('maly',this)">
+            <input type="radio" name="zus" value="maly">
+            <div><span class="zus-option-name">Mały ZUS Plus</span><span class="zus-option-sub">zależny od dochodu</span></div>
+          </label>
+          <label class="zus-option" onclick="pickZUS('full',this)">
+            <input type="radio" name="zus" value="full">
+            <div><span class="zus-option-name">Pełny ZUS</span><span class="zus-option-sub" id="zus-full-sub">~1 774 zł / mies.</span></div>
+          </label>
+        </div>
+        <div id="maly-input" style="display:none;margin-bottom:12px;">
+          <div class="field">
+            <label>Składka społeczna – Mały ZUS Plus (zł/mies.)</label>
+            <input type="number" id="maly-amt" placeholder="np. 900" min="0" oninput="calculate()">
+          </div>
+        </div>
+        <div class="zus-note">Kwoty szacunkowe dla wybranego roku. Mały ZUS Plus dostępny do 120 000 zł przychodu w poprzednim roku.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎁 Ulgi podatkowe</div>
+      <div class="ulga-item">
+        <input type="checkbox" checked disabled>
+        <div>
+          <span class="ulga-name">Kwota wolna od podatku</span>
+          <span class="ulga-sub" id="ulga-kwota-wolna-sub">30 000 zł – automatycznie przy skali podatkowej</span>
+          <span class="tag tag-warn">Niedostępna przy liniowym i ryczałcie</span>
+        </div>
+      </div>
+      <div class="ulga-item">
+        <input type="checkbox" id="cb-mlodych" onchange="handleExclusive('mlodych')">
+        <div>
+          <span class="ulga-name">Ulga dla młodych (do 26 lat)</span>
+          <span class="ulga-sub" id="ulga-mlodych-sub">Zwolnienie z PIT do 85 528 zł / rok</span>
+          <span class="tag tag-ok">Dostępna: skala, liniowy, ryczałt</span>
+        </div>
+      </div>
+      <div class="ulga-item">
+        <input type="checkbox" id="cb-powrot" onchange="handleExclusive('powrot')">
+        <div>
+          <span class="ulga-name">Ulga na powrót</span>
+          <span class="ulga-sub" id="ulga-powrot-sub">Zwolnienie z PIT do 85 528 zł / rok przez 4 lata</span>
+          <span class="tag tag-ok">Dostępna: skala, liniowy, ryczałt</span>
+        </div>
+      </div>
+      <div class="ulga-item">
+        <input type="checkbox" id="cb-ikze" onchange="toggle('ikze-sub'); calculate()">
+        <div>
+          <span class="ulga-name">IKZE</span>
+          <span class="ulga-sub" id="ulga-ikze-sub">Odliczenie od dochodu / przychodu | limit JDG: 15 611 zł</span>
+          <span class="tag tag-ok">Dostępna: skala, liniowy, ryczałt</span>
+          <div class="sub-field" id="ikze-sub" style="display:none;">
+            <input type="number" id="ikze-amt" placeholder="kwota wpłat" min="0" oninput="calculate()">
+            <label id="ikze-limit-label">zł (max 15 611 zł)</label>
+          </div>
+        </div>
+      </div>
+      <div class="ulga-item">
+        <input type="checkbox" id="cb-termo" onchange="toggle('termo-sub'); calculate()">
+        <div>
+          <span class="ulga-name">Ulga termomodernizacyjna</span>
+          <span class="ulga-sub" id="ulga-termo-sub">Odliczenie od dochodu / przychodu | limit: 53 000 zł</span>
+          <span class="tag tag-ok">Dostępna: skala, liniowy, ryczałt</span>
+          <div class="sub-field" id="termo-sub" style="display:none;">
+            <input type="number" id="termo-amt" placeholder="kwota wydatków" min="0" oninput="calculate()">
+            <label id="termo-limit-label">zł (max 53 000 zł)</label>
+          </div>
+        </div>
+      </div>
+      <div class="ulga-item">
+        <input type="checkbox" id="cb-pror" onchange="toggle('pror-sub'); calculate()">
+        <div>
+          <span class="ulga-name">Ulga prorodzinna</span>
+          <span class="ulga-sub">Odliczenie od podatku</span>
+          <span class="tag tag-warn">Dostępna TYLKO przy skali podatkowej</span>
+          <div class="sub-field" id="pror-sub" style="display:none;">
+            <label style="color:#4A5568;font-size:12px;font-weight:700;">Liczba dzieci:</label>
+            <select id="pror-dzieci" onchange="calculate()">
+              <option value="1">1 dziecko</option>
+              <option value="2">2 dzieci</option>
+              <option value="3">3 dzieci</option>
+              <option value="4">4 dzieci</option>
+              <option value="5">5+ dzieci</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-label">Wyniki porównawcze</div>
+  <div class="results-sub" id="results-sub">Zestawienie roczne na podstawie podanych danych</div>
+  <div class="results-grid" id="results"></div>
+
+  <div class="calc-footer">
+    Kalkulator ma charakter informacyjny i nie stanowi porady podatkowej.<br>
+    Potrzebujesz precyzyjnej analizy? <a href="https://www.doradztwonoganski.pl" target="_blank">Doradztwo Nogański</a> – licencjonowany doradca podatkowy nr 14776.
+  </div>
+</div>
+
+<script>
+let mode = 'm', zusType = 'start', ryczaltRate = 0.085, activeYear = 2025;
+let isFetching = false, yearCache = {};
+
+const BASE = {
+  2022: { kwotaWolna:30000, prog:120000, stawka1:.12, stawka2:.32, stawkaLin:.19, zwolnienie:85528, zusPelnySocial:1211.28, zusPrefSocial:285.71, zdrowotnaMin:270.90, zdrowotnaLinOdl:8700, ikzeLimit:7106.40, termoLimit:53000, prorodzinna:[1112.04,1112.04,2000.04,2700.00], ryczaltZdr:[{max:60000,m:335.94},{max:300000,m:559.89},{max:9999999,m:1007.81}], source:'dane wbudowane' },
+  2023: { kwotaWolna:30000, prog:120000, stawka1:.12, stawka2:.32, stawkaLin:.19, zwolnienie:85528, zusPelnySocial:1418.48, zusPrefSocial:359.48, zdrowotnaMin:270.90, zdrowotnaLinOdl:10200, ikzeLimit:8322.00, termoLimit:53000, prorodzinna:[1112.04,1112.04,2000.04,2700.00], ryczaltZdr:[{max:60000,m:314.96},{max:300000,m:524.93},{max:9999999,m:944.87}], source:'dane wbudowane' },
+  2024: { kwotaWolna:30000, prog:120000, stawka1:.12, stawka2:.32, stawkaLin:.19, zwolnienie:85528, zusPelnySocial:1600.27, zusPrefSocial:402.65, zdrowotnaMin:314.96, zdrowotnaLinOdl:10200, ikzeLimit:9388.80, termoLimit:53000, prorodzinna:[1112.04,1112.04,2000.04,2700.00], ryczaltZdr:[{max:60000,m:418.88},{max:300000,m:698.13},{max:9999999,m:1256.64}], source:'dane wbudowane' },
+  2025: { kwotaWolna:30000, prog:120000, stawka1:.12, stawka2:.32, stawkaLin:.19, zwolnienie:85528, zusPelnySocial:1773.96, zusPrefSocial:477.21, zdrowotnaMin:314.96, zdrowotnaLinOdl:10200, ikzeLimit:15611.40, termoLimit:53000, prorodzinna:[1112.04,1112.04,2000.04,2700.00], ryczaltZdr:[{max:60000,m:559.89},{max:300000,m:933.35},{max:9999999,m:1680.03}], source:'dane wbudowane' }
+};
+
+let C = { ...BASE[2025] };
+
+const $   = id => document.getElementById(id);
+const num = id => parseFloat($(id)?.value) || 0;
+const chk = id => $(id)?.checked;
+const fmt = n  => isNaN(n) ? '–' : Math.round(n).toLocaleString('pl-PL') + ' zł';
+const pct = n  => n.toFixed(1) + '%';
+
+function getSocial() {
+  return { start:0, pref:C.zusPrefSocial*12, maly:num('maly-amt')*12, full:C.zusPelnySocial*12 }[zusType];
+}
+const hSkala  = (d,s) => Math.max(C.zdrowotnaMin*12, Math.max(0,d-s)*0.09);
+const hLin    = (d,s) => Math.max(C.zdrowotnaMin*12, Math.max(0,d-s)*0.049);
+const hRyczalt = inc  => { const t=C.ryczaltZdr.find(r=>inc<=r.max); return (t?.m??1680)*12; };
+
+function prorKwota() {
+  const n=parseInt($('pror-dzieci')?.value)||1, p=C.prorodzinna;
+  let s=0; for(let i=0;i<n;i++) s+=p[Math.min(i,3)]; return s;
+}
+function getUlgi() {
+  return { mlodych:chk('cb-mlodych'), powrot:chk('cb-powrot'),
+    ikze:chk('cb-ikze'), ikzeKwota:Math.min(num('ikze-amt'),C.ikzeLimit),
+    termo:chk('cb-termo'), termoKwota:Math.min(num('termo-amt'),C.termoLimit),
+    pror:chk('cb-pror'), prorKwota:prorKwota() };
+}
+function applyZwol(inc, costs) {
+  const zwol=Math.min(inc,C.zwolnienie), opI=Math.max(0,inc-zwol), r=inc>0?opI/inc:0;
+  return { opodDochod:Math.max(0,opI-costs*r), zwolniony:zwol };
+}
+
+function calcSkala(inc, costs, soc, u) {
+  const doch=inc-costs, zdr=hSkala(doch,soc);
+  let dP=doch, nota='';
+  if(u.mlodych||u.powrot){ const r=applyZwol(inc,costs); dP=r.opodDochod; nota=`Zwolniono ${r.zwolniony.toLocaleString('pl-PL')} zł`; }
+  let podst=Math.max(0,dP-soc);
+  if(u.ikze)  podst=Math.max(0,podst-u.ikzeKwota);
+  if(u.termo) podst=Math.max(0,podst-u.termoKwota);
+  let pod=0;
+  if(podst>C.kwotaWolna) pod=podst<=C.prog?(podst-C.kwotaWolna)*C.stawka1:(C.prog-C.kwotaWolna)*C.stawka1+(podst-C.prog)*C.stawka2;
+  if(u.pror) pod=Math.max(0,pod-u.prorKwota);
+  return { doch, podst, soc, zdr, pod:Math.max(0,pod), naReke:inc-soc-zdr-Math.max(0,pod), nota };
+}
+function calcLin(inc, costs, soc, u) {
+  const doch=inc-costs, zdr=hLin(doch,soc), zdrO=Math.min(zdr,C.zdrowotnaLinOdl);
+  let dP=doch, nota='';
+  if(u.mlodych||u.powrot){ const r=applyZwol(inc,costs); dP=r.opodDochod; nota=`Zwolniono ${r.zwolniony.toLocaleString('pl-PL')} zł`; }
+  let podst=Math.max(0,dP-soc-zdrO);
+  if(u.ikze)  podst=Math.max(0,podst-u.ikzeKwota);
+  if(u.termo) podst=Math.max(0,podst-u.termoKwota);
+  const pod=Math.max(0,podst*C.stawkaLin);
+  return { doch, podst, soc, zdr, pod, naReke:inc-soc-zdr-pod, nota };
+}
+function calcRyczalt(inc, soc, stw, u) {
+  const zdr=hRyczalt(inc), zdrO=zdr*0.5;
+  let podst=inc, nota='';
+  if(u.mlodych||u.powrot){ const r=applyZwol(inc,0); podst=r.opodDochod; nota=`Zwolniono ${r.zwolniony.toLocaleString('pl-PL')} zł`; }
+  podst=Math.max(0,podst-soc-zdrO);
+  if(u.ikze)  podst=Math.max(0,podst-Math.min(u.ikzeKwota,C.ikzeLimit));
+  if(u.termo) podst=Math.max(0,podst-u.termoKwota);
+  const pod=Math.max(0,podst*stw);
+  return { doch:inc, podst, soc, zdr, pod, naReke:inc-soc-zdr-pod, nota };
+}
+
+function renderCard(r, inc, best, isRycz, u, key) {
+  const ob=inc>0?(r.pod+r.soc+r.zdr)/inc*100:0;
+  const kRow=!isRycz&&r.doch<inc?`<div class="rr"><span class="rl">Koszty roczne</span><span class="rv">${fmt(inc-r.doch)}</span></div>`:'';
+  const dRow=!isRycz?`<div class="rr"><span class="rl">Dochód roczny</span><span class="rv">${fmt(r.doch)}</span></div>`:'';
+  const rSel=isRycz?`<select class="rate-sel" onchange="ryczaltRate=parseFloat(this.value);calculate()">
+    ${[['0.085','8,5%'],['0.12','12%'],['0.14','14%'],['0.15','15%'],['0.17','17%']].map(([v,l])=>`<option value="${v}"${ryczaltRate===+v?' selected':''}>${l}</option>`).join('')}
+  </select>`:'';
+  const pN=u.pror?(key==='skala'?`<div class="ulga-note ok">✓ Ulga prorodzinna: −${Math.round(u.prorKwota).toLocaleString('pl-PL')} zł</div>`:`<div class="ulga-note bad">✗ Ulga prorodzinna niedostępna</div>`):'';
+  const lbl={skala:'Skala podatkowa',liniowy:'Podatek liniowy',ryczalt:'Ryczałt ewidencj.'};
+  const sub={skala:`${Math.round(C.stawka1*100)}% / ${Math.round(C.stawka2*100)}%`,liniowy:`${Math.round(C.stawkaLin*100)}%`,ryczalt:'Wybierz stawkę:'};
+  return `<div class="result-card${best?' best':''}">
+    ${best?'<div class="best-ribbon">✓ Najkorzystniejsza</div>':''}
+    <div class="rh${best?' best-rh':''}">
+      <div class="rh-top"><div><div class="rh-title">${lbl[key]}</div><div class="rh-sub">${sub[key]}</div></div>${rSel}</div>
+    </div>
+    <div class="rb">
+      <div class="rr"><span class="rl">Przychód roczny</span><span class="rv">${fmt(inc)}</span></div>
+      ${kRow}${dRow}
+      <div class="rr"><span class="rl">Składki społ.</span><span class="rv amber">${fmt(r.soc)}</span></div>
+      <div class="rr"><span class="rl">Składka zdrowotna</span><span class="rv amber">${fmt(r.zdr)}</span></div>
+      <div class="rr"><span class="rl">Podatek dochodowy</span><span class="rv red">${fmt(r.pod)}</span></div>
+      ${r.nota?`<div class="ulga-note ok">✓ ${r.nota}</div>`:''}${pN}
+      <div class="r-foot${best?' best-foot':''}">
+        <div class="r-foot-label">Na rękę rocznie</div>
+        <div class="r-foot-amount">${fmt(r.naReke)}</div>
+        <div class="r-foot-month">≈ ${fmt(r.naReke/12)} / miesiąc</div>
+        <div class="r-foot-rate">Obciążenie: ${pct(ob)} przychodu</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function calculate() {
+  const iR=num('income');
+  if(iR<=0){ $('results').innerHTML=`<div class="empty-state"><span>🧮</span>Wprowadź przychód powyżej, aby zobaczyć porównanie form opodatkowania.</div>`; return; }
+  const inc=mode==='m'?iR*12:iR, costs=mode==='m'?num('costs')*12:num('costs'), soc=getSocial(), u=getUlgi();
+  const sk=calcSkala(inc,costs,soc,u), li=calcLin(inc,costs,soc,u), ry=calcRyczalt(inc,soc,ryczaltRate,u);
+  const mx=Math.max(sk.naReke,li.naReke,ry.naReke);
+  $('results').innerHTML=renderCard(sk,inc,Math.abs(sk.naReke-mx)<1,false,u,'skala')+renderCard(li,inc,Math.abs(li.naReke-mx)<1,false,u,'liniowy')+renderCard(ry,inc,Math.abs(ry.naReke-mx)<1,true,u,'ryczalt');
+}
+
+// ─── CLAUDE API AUTO-FETCH ────────────────────────────────────────────────────
+async function fetchYearData(year, force=false) {
+  if(isFetching) return;
+  if(!force && yearCache[year]){ applyC(year,yearCache[year]); return; }
+  isFetching=true;
+  const btn=$('update-btn'); btn.disabled=true; btn.classList.add('loading');
+  setBadge('loading',`⏳ Pobieram dane podatkowe ${year} r.…`);
+  $('results').innerHTML=`<div class="fetch-overlay"><div class="big-spinner"></div><p>Sprawdzam przepisy podatkowe dla ${year} r.</p><small>Przeszukuję aktualne źródła – chwilę poczekaj…</small></div>`;
+
+  const prompt=`Jesteś ekspertem prawa podatkowego w Polsce. Podaj dane liczbowe dla podatku PIT w Polsce na rok podatkowy ${year}. Odpowiedz WYŁĄCZNIE w formacie JSON – bez tekstu przed/po, bez znaczników markdown.
+
+Zwróć dokładnie ten obiekt JSON:
+{
+  "kwotaWolna": <kwota wolna od podatku w zł>,
+  "prog": <próg podatkowy 2. progu skali w zł>,
+  "stawka1": <niższa stawka skali jako ułamek, np. 0.12>,
+  "stawka2": <wyższa stawka skali jako ułamek, np. 0.32>,
+  "stawkaLin": <stawka liniowa jako ułamek, np. 0.19>,
+  "zwolnienie": <limit zwolnienia dla ulgi dla młodych i ulgi na powrót w zł>,
+  "zusPelnySocial": <miesięczna składka społeczna pełny ZUS w zł>,
+  "zusPrefSocial": <miesięczna składka społeczna ZUS preferencyjny w zł>,
+  "zdrowotnaMin": <minimalna miesięczna składka zdrowotna w zł>,
+  "zdrowotnaLinOdl": <roczny max odliczenia zdrowotnej przy podatku liniowym w zł>,
+  "ikzeLimit": <roczny limit IKZE dla JDG w zł>,
+  "termoLimit": <limit ulgi termomodernizacyjnej w zł>,
+  "prorodzinna": [<na 1. dziecko>, <na 2. dziecko>, <na 3. dziecko>, <na 4. i kolejne>],
+  "ryczaltZdr": [
+    {"max": 60000, "m": <składka zdrowotna ryczałtowca do 60k przychodu>},
+    {"max": 300000, "m": <składka do 300k>},
+    {"max": 9999999, "m": <składka powyżej 300k>}
+  ],
+  "source": "web-search ${year}"
+}`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const text=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const match=text.match(/```json\s*([\s\S]*?)```/)||text.match(/(\{[\s\S]*\})/);
+    if(!match) throw new Error('Brak JSON');
+    const parsed=JSON.parse(match[1]);
+    const req=['kwotaWolna','prog','stawka1','stawka2','stawkaLin','zwolnienie','zusPelnySocial','zusPrefSocial','ikzeLimit','termoLimit'];
+    for(const k of req) if(parsed[k]===undefined) throw new Error('Brak: '+k);
+    yearCache[year]=parsed;
+    applyC(year,parsed);
+    setBadge('fetched',`✅ Dane ${year} r. pobrane automatycznie (web search)`);
+  } catch(e) {
+    console.warn('API error:',e);
+    const fb=BASE[year]||BASE[2025];
+    yearCache[year]=fb;
+    applyC(year,fb);
+    setBadge('error',`⚠️ Użyto danych wbudowanych dla ${year} r.`);
+  } finally {
+    isFetching=false; btn.disabled=false; btn.classList.remove('loading'); calculate();
+  }
+}
+
+function applyC(year, d) {
+  C={...d};
+  $('zus-start-sub').textContent='0 zł / mies. (brak społ.)';
+  $('zus-pref-sub').textContent=`~${Math.round(d.zusPrefSocial).toLocaleString('pl-PL')} zł / mies.`;
+  $('zus-full-sub').textContent=`~${Math.round(d.zusPelnySocial).toLocaleString('pl-PL')} zł / mies.`;
+  $('ulga-kwota-wolna-sub').textContent=`${d.kwotaWolna.toLocaleString('pl-PL')} zł – automatycznie przy skali podatkowej`;
+  $('ulga-mlodych-sub').textContent=`Zwolnienie z PIT do ${d.zwolnienie.toLocaleString('pl-PL')} zł / rok`;
+  $('ulga-powrot-sub').textContent=`Zwolnienie z PIT do ${d.zwolnienie.toLocaleString('pl-PL')} zł / rok przez 4 lata`;
+  $('ulga-ikze-sub').textContent=`Odliczenie od dochodu / przychodu | limit JDG: ${d.ikzeLimit.toLocaleString('pl-PL')} zł`;
+  $('ulga-termo-sub').textContent=`Odliczenie od dochodu / przychodu | limit: ${d.termoLimit.toLocaleString('pl-PL')} zł`;
+  $('ikze-limit-label').textContent=`zł (max ${d.ikzeLimit.toLocaleString('pl-PL')} zł)`;
+  $('termo-limit-label').textContent=`zł (max ${d.termoLimit.toLocaleString('pl-PL')} zł)`;
+  $('results-sub').textContent=`Zestawienie roczne – rok podatkowy ${year}`;
+  $('params-preview').style.display='flex';
+  $('params-preview').innerHTML=`
+    <span>Kwota wolna: <b>${d.kwotaWolna.toLocaleString('pl-PL')} zł</b></span>
+    <span>Progi: <b>${Math.round(d.stawka1*100)}% / ${Math.round(d.stawka2*100)}%</b></span>
+    <span>Próg skali: <b>${d.prog.toLocaleString('pl-PL')} zł</b></span>
+    <span>Liniowy: <b>${Math.round(d.stawkaLin*100)}%</b></span>
+    <span>Pełny ZUS społ.: <b>~${Math.round(d.zusPelnySocial).toLocaleString('pl-PL')} zł/mies.</b></span>
+    <span>IKZE JDG: <b>${d.ikzeLimit.toLocaleString('pl-PL')} zł</b></span>
+  `;
+}
+
+function setBadge(type,text){ const b=$('status-badge'); b.className=`status-badge badge-${type}`; b.textContent=text; }
+
+function selectYear(y) {
+  activeYear=y;
+  document.querySelectorAll('.ytab').forEach(t=>t.classList.toggle('active',parseInt(t.textContent)===y));
+  $('params-preview').style.display='none';
+  if(yearCache[y]){ applyC(y,yearCache[y]); setBadge('cached',`✅ Dane ${y} r. (z pamięci)`); calculate(); }
+  else fetchYearData(y);
+}
+function setMode(m) {
+  mode=m; $('btn-m').classList.toggle('active',m==='m'); $('btn-r').classList.toggle('active',m==='r');
+  $('lbl-income').textContent=m==='m'?'Przychód miesięczny (zł)':'Przychód roczny (zł)';
+  $('lbl-costs').textContent=m==='m'?'Koszty miesięczne (zł)':'Koszty roczne (zł)'; calculate();
+}
+function pickZUS(type,el) {
+  zusType=type; document.querySelectorAll('.zus-option').forEach(e=>e.classList.remove('sel')); el.classList.add('sel');
+  $('maly-input').style.display=type==='maly'?'block':'none'; calculate();
+}
+function toggle(id){ const e=$(id); e.style.display=e.style.display==='none'?'flex':'none'; calculate(); }
+function handleExclusive(w) {
+  if(w==='mlodych'&&chk('cb-mlodych')) $('cb-powrot').checked=false;
+  if(w==='powrot'&&chk('cb-powrot'))   $('cb-mlodych').checked=false;
+  calculate();
+}
+
+fetchYearData(2025);
+</script>
+</body>
+</html>
